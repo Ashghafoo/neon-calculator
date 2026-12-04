@@ -1,0 +1,45 @@
+
+name: Build neon Calculator APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Test the maths, units and handwriting layout
+        run: node --test tests/*.test.js
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Build the debug APK
+        run: gradle :app:assembleDebug --stacktrace
+        env:
+          NEON_VERSION_CODE: ${{ github.run_number }}
+
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk neon-calculator-debug.apk
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: neon-calculator-debug-apk
+          path: neon-calculator-debug.apk
+          if-no-files-found: error
