@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>neon Calculator</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="app">
+  <header id="top">
+    <button class="orb" id="btnHistory" aria-label="History"></button>
+    <div id="title" aria-live="polite"></div>
+    <button class="orb" id="btnModes" aria-label="Modes and appearance" aria-haspopup="true"></button>
+  </header>
+
+  <main id="views">
+    <section class="view" id="viewCalc" aria-label="Calculator">
+      <div id="display">
+        <div id="recent"></div>
+        <div id="expr" aria-live="polite"></div>
+        <div id="preview"></div>
+      </div>
+      <div id="tools">
+        <button class="pill" id="btnSci" aria-expanded="false"></button>
+        <button class="pill" id="btnAngle"></button>
+        <span class="grow"></span>
+        <button class="pill icon" id="btnBack" aria-label="Delete last"></button>
+      </div>
+      <div id="sci"><div class="sci-grid" id="sciGrid"></div></div>
+      <div class="keypad" id="keypad"></div>
+    </section>
+
+    <section class="view" id="viewConvert" aria-label="Converter">
+      <div id="cats" role="tablist"></div>
+      <div id="convCards">
+        <div class="card" id="cardFrom">
+          <button class="unit" id="unitFrom"></button>
+          <div class="value" id="valFrom"></div>
+        </div>
+        <button class="orb small" id="btnSwap" aria-label="Swap units"></button>
+        <div class="card" id="cardTo">
+          <button class="unit" id="unitTo"></button>
+          <div class="value" id="valTo" aria-live="polite"></div>
+        </div>
+      </div>
+      <div id="convNote"></div>
+      <div class="keypad" id="convPad"></div>
+    </section>
+
+    <section class="view" id="viewNotes" aria-label="Math Notes">
+      <div id="paper">
+        <canvas id="ink"></canvas>
+        <div id="answers"></div>
+        <div id="hint">Write a calculation, such as 12 × 15.<br>The answer appears on its own.<br><small>Two fingers move the page.</small></div>
+        <div id="inkStatus" role="status"></div>
+      </div>
+      <div id="inkBar"></div>
+    </section>
+  </main>
+</div>
+
+<div id="scrim" hidden></div>
+<div class="sheet" id="history" role="dialog" aria-label="History" hidden></div>
+<div class="sheet" id="menu" role="dialog" aria-label="Modes and appearance" hidden></div>
+<div class="sheet" id="picker" role="dialog" aria-label="Choose unit" hidden></div>
+<div id="toast" role="status"></div>
+
+<script src="js/engine.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/units.js"></script>
+<script src="js/inklayout.js"></script>
+<script src="js/native.js"></script>
+<script src="js/glyphs.js"></script>
+<script src="js/liquid.js"></script>
+<script src="js/app.js"></script>
+<script src="js/converter.js"></script>
+<script src="js/notes.js"></script>
+</body>
+</html>

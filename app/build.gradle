@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.neon.calculator'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.neon.calculator'
+        minSdk 26
+        targetSdk 35
+        // GitHub Actions passes its run number so every new build installs over the last one.
+        versionCode((System.getenv('NEON_VERSION_CODE') ?: '1') as int)
+        versionName '1.0.' + (System.getenv('NEON_VERSION_CODE') ?: '0')
+    }
+
+    // A fixed *debug* key, kept in the repository so updates keep the same signature.
+    // It is not secret and must never be used for a store release.
+    signingConfigs {
+        debug {
+            storeFile file('neon-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'com.google.mlkit:digital-ink-recognition:19.0.0'
+}
