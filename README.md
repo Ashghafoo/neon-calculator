@@ -39,7 +39,9 @@ keeps the build to a single library (ML Kit).
 - Terminating decimals and fractions are computed exactly; roots, logs and trigonometry use
   double precision and show about 14 significant digits.
 - `ʸ√x`: type the order first (3, ʸ√x, 8 = 2).
-- Delete: the ⌫ button or swipe the display. Hold the display to copy.
+- Delete: swipe left on the number, one character per swipe. Drag right to look back along a long
+  expression. Hold the number to copy.
+- The scientific keypad opens from the button beside the top-right icon; DEG/RAD is inside it.
 - Gallons are listed as US and UK. Time has no months or years.
 - The app is portrait only.
 
@@ -79,6 +81,11 @@ Limits:
 [Rates By Exchange Rate API](https://www.exchangerate-api.com), the open endpoint: no key,
 updated daily. The app shows when rates were published and downloaded, marks them LIVE or
 CACHED, and shows nothing if it has never downloaded any.
+
+## Lettering
+
+[Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) Medium, bundled under the SIL Open Font License
+(`app/src/main/assets/www/fonts/OFL-Fredoka.txt`). It has no π or √, so those two use the system font.
 
 ## Permissions
 

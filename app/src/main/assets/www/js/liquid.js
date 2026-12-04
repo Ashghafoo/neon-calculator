@@ -1,4 +1,4 @@
-/* Liquid-glass touch physics: press-in, elastic pull toward the finger, jelly release.
+/* Touch physics for keys: press-in, elastic pull toward the finger, soft release.
  * One shared animation frame drives only the buttons that are moving. */
 (function (root) {
   'use strict';
@@ -61,21 +61,14 @@
     const r = el.getBoundingClientRect();
     return { r, x: e.clientX - r.left, y: e.clientY - r.top };
   }
-  function ripple(el, x, y) {
-    const layer = el.querySelector(':scope > .fx');
-    if (!layer) return;
-    const d = document.createElement('i');
-    d.style.left = x + 'px';
-    d.style.top = y + 'px';
-    layer.appendChild(d);
-    d.addEventListener('animationend', () => d.remove());
-  }
-
   /** Make `el` behave like liquid. `onPress` runs on touch-down for keypad speed,
    *  or on release when `onRelease` is set (menus, lists). */
   function bind(el, handler, opts) {
     const onRelease = opts && opts.onRelease;
     el.classList.add('lq');
+    // Only keypads and the Math Notes tools deform; menus and mode controls just dim.
+    const squishy = el.classList.contains('key') || el.classList.contains('tool');
+    const moves = () => squishy && !reduced.matches;
     if (!el.querySelector(':scope > .fx')) el.insertAdjacentHTML('afterbegin', '<span class="fx"></span>');
 
     el.addEventListener('pointerdown', (e) => {
@@ -88,7 +81,7 @@
       el.style.setProperty('--my', p.y + 'px');
       el.classList.add('held');
       try { el.setPointerCapture(e.pointerId); } catch (_) { /* synthetic event */ }
-      if (!reduced.matches) { ripple(el, p.x, p.y); wake(el); }
+      if (moves()) wake(el);
       if (!onRelease) { NeonNative.haptic('key'); handler(e); }
     });
     el.addEventListener('pointermove', (e) => {
@@ -101,7 +94,7 @@
       const dx = e.clientX - s.sx, dy = e.clientY - s.sy, d = Math.hypot(dx, dy);
       const pull = d ? 11 * (1 - Math.exp(-d / 42)) / d : 0;
       s.xt = dx * pull; s.yt = dy * pull;
-      if (!reduced.matches) wake(el);
+      if (moves()) wake(el);
     });
     const end = (e, cancelled) => {
       const s = get(el);
@@ -109,7 +102,7 @@
       s.down = null; s.pt = 0; s.xt = 0; s.yt = 0;
       s.jv += 1.5;
       el.classList.remove('held');
-      if (!reduced.matches) wake(el);
+      if (moves()) wake(el);
       if (onRelease && !cancelled && Math.hypot(e.clientX - s.sx, e.clientY - s.sy) < 24) {
         NeonNative.haptic('key');
         handler(e);

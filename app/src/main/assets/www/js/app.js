@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const { icons, svg } = NeonGlyphs;
+  const { icons } = NeonGlyphs;
   const Engine = NeonEngine, Editor = NeonEditor, Native = NeonNative, Liquid = NeonLiquid;
 
   const store = {
@@ -85,8 +85,10 @@
       $(id).inert = !on;
     }
     $('title').textContent = mode === 'calc' ? '' : MODES[mode][0];
-    $('btnHistory').classList.toggle('away', mode !== 'calc');
-    $('btnHistory').inert = mode !== 'calc';
+    for (const id of ['btnHistory', 'btnSci']) {
+      $(id).classList.toggle('away', mode !== 'calc');
+      $(id).inert = mode !== 'calc';
+    }
     if (modeListeners[mode]) modeListeners[mode]();
   }
 
@@ -184,8 +186,10 @@
 
   function key(label, action, cls, aria) {
     const b = el('button', 'key ' + (cls || ''));
-    b.innerHTML = '<span class="face">' + (svg(label) || '') + '</span>';
-    if (!svg(label)) b.firstChild.textContent = label;
+    // Labels are fixed strings from this file; raised parts use <sup> so they stay in Fredoka.
+    const text = { '()': '( )', '±': '+/−', 'sin⁻¹': 'sin<sup>−1</sup>', 'cos⁻¹': 'cos<sup>−1</sup>', 'tan⁻¹': 'tan<sup>−1</sup>',
+      'xʸ': 'x<sup>y</sup>', 'x²': 'x<sup>2</sup>', 'ʸ√x': '<sup>y</sup>√x', 'eˣ': 'e<sup>x</sup>', '10ˣ': '10<sup>x</sup>', '∛': '<sup>3</sup>√' }[label] || label;
+    b.innerHTML = '<span class="face"><span>' + text + '</span></span>';
     b.setAttribute('aria-label', aria || label);
     Liquid.bind(b, action);
     return b;
@@ -201,26 +205,42 @@
     $('keypad').append(key(label, () => press(action), cls, aria));
   }
 
-  // [label, editor key, aria, inverse label, inverse key]
+  // [label, editor key, aria, 2nd label, 2nd key, 2nd aria]. Four columns, in line with the main keys.
   const SCI = [
-    ['2nd'], ['sin', 'sin(', 'sine', 'sin⁻¹', 'asin('], ['cos', 'cos(', 'cosine', 'cos⁻¹', 'acos('], ['tan', 'tan(', 'tangent', 'tan⁻¹', 'atan('], ['|x|', 'abs(', 'absolute value'],
-    ['xʸ', '^', 'power'], ['x²', 'x²', 'square'], ['√', '√(', 'square root'], ['ʸ√x', 'ˣ√', 'nth root: type the order first'], ['∛', '∛(', 'cube root'],
-    ['ln', 'ln(', 'natural logarithm'], ['log', 'log(', 'logarithm base 10'], ['eˣ', 'e^', 'e to the power'], ['10ˣ', '10^', 'ten to the power'], ['1/x', '1/x', 'reciprocal'],
-    ['π', 'π', 'pi'], ['e', 'e', 'Euler number'], ['n!', '!', 'factorial'], ['EE', 'EE', 'scientific notation'], [')', ')', 'close bracket'],
+    ['2nd'], ['angle'], ['√', '√(', 'square root', '∛', '∛(', 'cube root'], ['|x|', 'abs(', 'absolute value', 'EE', 'EE', 'scientific notation'],
+    ['sin', 'sin(', 'sine', 'sin⁻¹', 'asin(', 'inverse sine'], ['cos', 'cos(', 'cosine', 'cos⁻¹', 'acos(', 'inverse cosine'], ['tan', 'tan(', 'tangent', 'tan⁻¹', 'atan(', 'inverse tangent'], ['π', 'π', 'pi'],
+    ['ln', 'ln(', 'natural logarithm'], ['log', 'log(', 'logarithm base 10'], ['1/x', '1/x', 'reciprocal'], ['e', 'e', 'Euler number'],
+    ['eˣ', 'e^', 'e to the power', '10ˣ', '10^', 'ten to the power'], ['x²', 'x²', 'square'], ['xʸ', '^', 'power', 'ʸ√x', 'ˣ√', 'nth root: type the order first'], ['n!', '!', 'factorial'],
   ];
+  const angleListeners = [];
+  function toggleAngle() {
+    settings.angle = settings.angle === 'deg' ? 'rad' : 'deg';
+    saveSettings(); labelAngle(); render();
+    angleListeners.forEach((fn) => fn());
+  }
+  function labelAngle() {
+    const b = $('btnAngle');
+    b.querySelector('.face').textContent = settings.angle === 'deg' ? 'DEG' : 'RAD';
+    b.setAttribute('aria-label', 'Angle unit: ' + (settings.angle === 'deg' ? 'degrees' : 'radians'));
+  }
   function buildSci() {
     const grid = $('sciGrid');
     grid.textContent = '';
-    for (const [label, action, aria, alt, altKey] of SCI) {
+    for (const [label, action, aria, alt, altKey, altAria] of SCI) {
       if (label === '2nd') {
         const b = key('2nd', () => { settings.second = !settings.second; saveSettings(); setTimeout(buildSci, 220); b.classList.toggle('lit', settings.second); }, 'fn', 'Inverse functions');
         b.classList.toggle('lit', settings.second);
         b.setAttribute('aria-pressed', settings.second);
         grid.append(b);
-        continue;
+      } else if (label === 'angle') {
+        const b = key('DEG', toggleAngle, 'fn angle', 'Angle unit');
+        b.id = 'btnAngle';
+        grid.append(b);
+        labelAngle();
+      } else {
+        const inv = settings.second && alt;
+        grid.append(key(inv ? alt : label, () => press(inv ? altKey : action), 'fn', inv ? altAria : aria));
       }
-      const inv = settings.second && alt;
-      grid.append(key(inv ? alt : label, () => press(inv ? altKey : action), 'fn', inv ? 'inverse ' + aria : aria));
     }
   }
 
@@ -238,42 +258,53 @@
     else drawer.to(open ? 1 : 0);
     render();
   }
-  const labelAngle = () => {
-    $('btnAngle').querySelector('b').textContent = settings.angle === 'deg' ? 'DEG' : 'RAD';
-    $('btnAngle').setAttribute('aria-label', 'Angle unit: ' + (settings.angle === 'deg' ? 'degrees' : 'radians'));
-  };
-
-  $('btnSci').innerHTML = icons.chevron + '<b>Scientific</b>';
+  $('btnSci').innerHTML = icons.scientific;
   Liquid.bind($('btnSci'), () => setSci(!settings.sci), { onRelease: true });
-  $('btnAngle').innerHTML = '<b></b>';
-  const angleListeners = [];
-  Liquid.bind($('btnAngle'), () => {
-    settings.angle = settings.angle === 'deg' ? 'rad' : 'deg';
-    saveSettings(); labelAngle(); render();
-    angleListeners.forEach((fn) => fn());
-  }, { onRelease: true });
-  $('btnBack').innerHTML = icons.backspace;
-  Liquid.bind($('btnBack'), () => press('⌫'));
 
-  // Swipe across the display to delete; long-press to copy.
+  // The display: swipe left to delete one character, drag right to look back
+  // along a long expression, hold the number to copy it.
   let swipe = null;
-  $('expr').addEventListener('pointerdown', (e) => {
-    swipe = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
-      const v = calc.done ? calc.tokens.join('').replace(/[()]/g, '').replace(/−/g, '-')
-        : (Editor.preview(calc, { angle: settings.angle }) || calc.tokens.join(''));
-      if (v) { Native.copy(v); toast('Copied'); }
-      swipe = null;
-    }, 550) };
+  const display = $('display');
+  const stopHold = () => { if (swipe) clearTimeout(swipe.timer); };
+  function copyShown() {
+    const v = calc.done ? calc.tokens.join('').replace(/[()]/g, '').replace(/−/g, '-')
+      : (Editor.preview(calc, { angle: settings.angle }) || calc.tokens.join(''));
+    if (v) { Native.copy(v); toast('Copied'); }
+  }
+  display.addEventListener('pointerdown', (e) => {
+    stopHold();
+    const expr = $('expr');
+    swipe = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, scroll: expr.scrollLeft, moved: false,
+      atEnd: expr.scrollLeft >= expr.scrollWidth - expr.clientWidth - 2,
+      timer: e.target === expr ? setTimeout(() => { copyShown(); swipe = null; }, 550) : null,
+    };
   });
-  $('expr').addEventListener('pointermove', (e) => { if (swipe && Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) > 10) clearTimeout(swipe.timer); });
-  $('expr').addEventListener('pointerup', (e) => {
-    if (!swipe) return;
-    clearTimeout(swipe.timer);
+  display.addEventListener('pointermove', (e) => {
+    if (!swipe || swipe.id !== e.pointerId) return;
     const dx = e.clientX - swipe.x;
-    if (Math.abs(dx) > 40 && $('expr').scrollWidth <= $('expr').clientWidth + 1) press('⌫');
-    swipe = null;
+    if (!swipe.moved && Math.hypot(dx, e.clientY - swipe.y) > 10) {
+      swipe.moved = true;
+      stopHold();
+      try { display.setPointerCapture(e.pointerId); } catch (_) { /* synthetic event */ }
+    }
+    if (swipe.moved && (dx > 0 || !swipe.atEnd)) $('expr').scrollLeft = swipe.scroll - dx;
   });
-  $('expr').addEventListener('pointercancel', () => { if (swipe) clearTimeout(swipe.timer); swipe = null; });
+  display.addEventListener('pointerup', (e) => {
+    if (!swipe || swipe.id !== e.pointerId) return;
+    stopHold();
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    const erase = swipe.atEnd && dx < -36 && Math.abs(dx) > Math.abs(dy) * 1.4 && calc.tokens.length;
+    swipe = null;
+    if (!erase) return;
+    Native.haptic('key');
+    press('⌫');
+    const expr = $('expr');
+    expr.classList.remove('nudge');
+    void expr.offsetWidth;
+    expr.classList.add('nudge');
+  });
+  display.addEventListener('pointercancel', () => { stopHold(); swipe = null; });
 
   // ---- History -----------------------------------------------------------
   function renderHistory() {
@@ -348,7 +379,6 @@
     onTheme: (fn) => themeListeners.push(fn),
     onAngle: (fn) => angleListeners.push(fn),
     start() {
-      labelAngle();
       buildSci();
       applyTheme();
       setSci(!!settings.sci, true);

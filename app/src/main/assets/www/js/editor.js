@@ -54,7 +54,19 @@
     if (key === 'C') return { state: create() };
 
     if (key === '⌫') {
-      if (s.done) return { state: create() };
+      if (s.done) {
+        // Trim the result by one digit. Negative results are bracketed, so keep the bracket.
+        s.done = false; s.repeat = null; s.last = '';
+        const bracketed = a[0] === '(' && a[a.length - 1] === ')';
+        if (bracketed) a.pop();
+        a.pop();
+        while (a[a.length - 1] === 'E' || (a[a.length - 1] === '−' && a[a.length - 2] === 'E')) a.pop();
+        if (bracketed) {
+          if (isDigit(a[a.length - 1])) a.push(')');
+          else a.length = 0;
+        }
+        return out();
+      }
       a.pop();
       return out();
     }

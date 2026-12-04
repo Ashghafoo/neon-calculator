@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>neon Calculator</title>
+<link rel="stylesheet" href="css/font.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -12,7 +13,10 @@
   <header id="top">
     <button class="orb" id="btnHistory" aria-label="History"></button>
     <div id="title" aria-live="polite"></div>
-    <button class="orb" id="btnModes" aria-label="Modes and appearance" aria-haspopup="true"></button>
+    <div class="top-right">
+      <button class="orb" id="btnSci" aria-label="Scientific keypad" aria-expanded="false"></button>
+      <button class="orb" id="btnModes" aria-label="Modes and appearance" aria-haspopup="true"></button>
+    </div>
   </header>
 
   <main id="views">
@@ -21,12 +25,6 @@
         <div id="recent"></div>
         <div id="expr" aria-live="polite"></div>
         <div id="preview"></div>
-      </div>
-      <div id="tools">
-        <button class="pill" id="btnSci" aria-expanded="false"></button>
-        <button class="pill" id="btnAngle"></button>
-        <span class="grow"></span>
-        <button class="pill icon" id="btnBack" aria-label="Delete last"></button>
       </div>
       <div id="sci"><div class="sci-grid" id="sciGrid"></div></div>
       <div class="keypad" id="keypad"></div>

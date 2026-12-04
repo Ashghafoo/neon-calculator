@@ -113,6 +113,15 @@ test('editor: smart input', () => {
   assert.equal(Editor.preview(type('2 + 3 +').state, {}), '5');
 });
 
+test('editor: deleting removes one character, also from a result', () => {
+  assert.equal(type('1 2 3 ⌫').text, '12');
+  assert.equal(type('1 2 × 1 5 = ⌫').text, '18');
+  assert.equal(type('5 = ⌫').text, '');
+  assert.equal(type('1 − 2 6 = ⌫').text, '(−2)');
+  assert.equal(type('1 − 6 = ⌫').text, '');
+  assert.equal(type('1 8 0 = ⌫ + 2 =').committed.result, '20');
+});
+
 test('units', () => {
   const c = (...a) => Number(Units.convert(...a).toPrecision(10));
   assert.equal(c('length', 1, 'mi', 'km'), 1.609344);
