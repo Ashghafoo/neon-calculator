@@ -10,7 +10,7 @@
     emit(name, ...args) { (listeners[name] || []).forEach((fn) => fn(...args)); },
     systemInfo() {
       if (A) try { return JSON.parse(A.systemInfo()); } catch (e) { /* fall through */ }
-      return { dark: matchMedia('(prefers-color-scheme: dark)').matches, palette: null, insets: null };
+      return { dark: matchMedia('(prefers-color-scheme: dark)').matches, tinted: false, palette: null, insets: null };
     },
     copy(text) {
       if (A) A.copy(String(text));

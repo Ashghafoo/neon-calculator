@@ -10,6 +10,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
@@ -119,6 +120,22 @@ public class MainActivity extends Activity {
         return String.format("#%06x", getColor(colorRes) & 0xFFFFFF);
     }
 
+    /**
+     * Whether the system colours should tint the app. Other Android 12+ phones always
+     * theme from the wallpaper. Samsung has its own "Color palette" switch; there is no
+     * public API for it, so this reads the setting One UI keeps and otherwise stays teal.
+     */
+    private boolean systemColorsOn() {
+        if (!"samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
+            return true;
+        }
+        try {
+            return Settings.System.getInt(getContentResolver(), "wallpapertheme_state", 0) == 1;
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
+
     /** Dark mode, wallpaper-derived palette (Android 12+) and system bar sizes. */
     private String systemJson() {
         JSONObject info = new JSONObject();
@@ -138,6 +155,7 @@ public class MainActivity extends Activity {
                 p.put("b500", hex(android.R.color.system_accent2_500));
                 p.put("b700", hex(android.R.color.system_accent2_700));
                 info.put("palette", p);
+                info.put("tinted", systemColorsOn());
             } else {
                 info.put("palette", JSONObject.NULL);
             }

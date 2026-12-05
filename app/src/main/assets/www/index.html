@@ -13,10 +13,7 @@
   <header id="top">
     <button class="orb" id="btnHistory" aria-label="History"></button>
     <div id="title" aria-live="polite"></div>
-    <div class="top-right">
-      <button class="orb" id="btnSci" aria-label="Scientific keypad" aria-expanded="false"></button>
-      <button class="orb" id="btnModes" aria-label="Modes and appearance" aria-haspopup="true"></button>
-    </div>
+    <button class="orb" id="btnModes" aria-label="Modes" aria-haspopup="true"></button>
   </header>
 
   <main id="views">
@@ -59,9 +56,11 @@
   </main>
 </div>
 
+<aside id="dock" aria-label="History" hidden></aside>
+
 <div id="scrim" hidden></div>
 <div class="sheet" id="history" role="dialog" aria-label="History" hidden></div>
-<div class="sheet" id="menu" role="dialog" aria-label="Modes and appearance" hidden></div>
+<div class="sheet" id="menu" role="dialog" aria-label="Modes" hidden></div>
 <div class="sheet" id="picker" role="dialog" aria-label="Choose unit" hidden></div>
 <div id="toast" role="status"></div>
 

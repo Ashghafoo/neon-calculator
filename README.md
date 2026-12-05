@@ -41,16 +41,22 @@ keeps the build to a single library (ML Kit).
 - `ʸ√x`: type the order first (3, ʸ√x, 8 = 2).
 - Delete: swipe left on the number, one character per swipe. Drag right to look back along a long
   expression. Hold the number to copy.
-- The scientific keypad opens from the button beside the top-right icon; DEG/RAD is inside it.
+- Modes (Calculator, Scientific, Converter, Math Notes) are all in the top-right button.
+- History: tap a result to use it, tap the expression to edit it again. Swipe a row left for
+  Copy and Delete; swipe it again to delete.
 - Gallons are listed as US and UK. Time has no months or years.
-- The app is portrait only.
+
+## Phones and tablets
+
+One app that adapts. Upright, it keeps the phone layout at any width. Sideways, the keypad becomes
+five columns, Scientific sits to its left, and History docks as a side panel (drag its edge or
+heading left to close it).
 
 ## Appearance
 
-Light, Dark and Default (follows the phone) are in the top-right menu, with a second switch:
-**Neon teal** or **System palette**. The second uses Android 12+ wallpaper colours (on Samsung,
-set in *Wallpaper and style → Color palette*). It is a switch in the app because Android has no
-supported way to ask whether you turned Samsung's palette on.
+Automatic, with no settings: light or dark follows the phone. On Android 12+ the wallpaper colours
+tint the app. On Samsung this happens only with *Wallpaper and style → Color palette* on; that is
+read from an undocumented One UI setting, so check it on your device. Otherwise the app is Neon teal.
 
 Launcher icon: silver in light mode, black in dark mode, and the themed (system-tinted) version
 when themed icons are on. Some launchers only refresh the light/dark choice after a restart.

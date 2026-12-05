@@ -293,7 +293,8 @@
   }
   buttons();
 
-  new ResizeObserver(resize).observe(paper);
+  // Rotating or docking changes the page size, so answers are placed again.
+  new ResizeObserver(() => { resize(); $('answers').textContent = ''; schedule(); }).observe(paper);
   NeonApp.onTheme(redraw);
   NeonApp.onMode('notes', () => {
     resize();
