@@ -60,6 +60,7 @@
     void node.offsetWidth;
     node.classList.add('open');
     $('scrim').classList.add('open');
+    syncBack();
   }
   function hideSheet(instant) {
     const node = openSheet;
@@ -70,6 +71,7 @@
     const done = () => { if (openSheet !== node) node.hidden = true; if (!openSheet) $('scrim').hidden = true; };
     if (instant) done();
     else setTimeout(done, 320);
+    syncBack();
   }
   $('scrim').addEventListener('click', () => hideSheet());
 
@@ -91,6 +93,7 @@
     if (mode !== 'calc') closeDock(true);
     syncHistoryButton();
     if (modeListeners[mode]) modeListeners[mode]();
+    syncBack();
   }
 
   function renderMenu() {
@@ -255,6 +258,7 @@
     if (instant) drawer.set(open ? 1 : 0);
     else drawer.to(open ? 1 : 0);
     render();
+    syncBack();
   }
   // The display: swipe left to delete one character, drag right to look back
   // along a long expression, hold the number to copy it.
@@ -444,6 +448,7 @@
     $('dock').hidden = false;
     syncHistoryButton();
     dockSpring.to(1);
+    syncBack();
   }
   function closeDock(instant) {
     if (!docked) return;
@@ -451,6 +456,7 @@
     syncHistoryButton();
     if (instant) dockSpring.set(0);
     else dockSpring.to(0);
+    syncBack();
   }
   function refreshHistory() {
     if (docked) fillDock();
@@ -506,6 +512,77 @@
     const k = /^\d$/.test(e.key) ? e.key : map[e.key];
     if (k) { e.preventDefault(); press(k); }
   });
+
+  // ---- Predictive back (Android 14+ drives these from the finger; 13 only commits) ----
+  // The phone is told whether there is anything to go back to. When there is not, it keeps
+  // its own back-to-home animation and the app leaves as before.
+  let backSent = null;
+  function syncBack() {
+    const can = !!(openSheet || docked || settings.mode !== 'calc' || settings.sci);
+    if (can !== backSent) { backSent = can; Native.canGoBack(can); }
+  }
+  let gesture = null;
+  const clearStyle = (node, ...props) => { if (node) for (const p of props) node.style[p] = ''; };
+  function releaseGesture() {
+    const g = gesture;
+    gesture = null;
+    if (!g) return;
+    if (g.kind === 'sheet') {
+      clearStyle(g.node, 'transition', 'transform', 'opacity');
+      clearStyle($('scrim'), 'transition', 'opacity');
+    } else if (g.kind === 'view') {
+      clearStyle(g.node, 'transition', 'transform', 'opacity');
+      clearStyle(g.under, 'transition', 'transform', 'opacity', 'visibility');
+    }
+  }
+  window.neonBackStart = function (edge) {
+    releaseGesture();
+    const dir = edge === 1 ? -1 : 1; // content follows the finger, away from the edge it started on
+    if (openSheet) {
+      gesture = { kind: 'sheet', node: openSheet, dir };
+      openSheet.style.transition = 'none';
+      $('scrim').style.transition = 'none';
+    } else if (docked) {
+      gesture = { kind: 'dock' };
+    } else if (settings.mode !== 'calc') {
+      gesture = { kind: 'view', node: $(MODES[settings.mode][1]), under: $('viewCalc'), dir };
+      gesture.node.style.transition = 'none';
+      gesture.under.style.transition = 'none';
+      gesture.under.style.visibility = 'visible';
+    } else if (settings.sci) {
+      gesture = { kind: 'sci' };
+    }
+  };
+  window.neonBackProgress = function (p) {
+    const g = gesture;
+    if (!g) return;
+    p = Math.max(0, Math.min(1, p));
+    if (g.kind === 'sheet') {
+      g.node.style.transform = 'translateX(' + (g.dir * p * 18).toFixed(2) + 'px) scale(' + (1 - .08 * p).toFixed(4) + ')';
+      g.node.style.opacity = (1 - .45 * p).toFixed(3);
+      $('scrim').style.opacity = (1 - p).toFixed(3);
+    } else if (g.kind === 'dock') {
+      dockSpring.set(1 - p);
+    } else if (g.kind === 'view') {
+      g.node.style.transform = 'translateX(' + (g.dir * p * 28).toFixed(2) + 'px) scale(' + (1 - .1 * p).toFixed(4) + ')';
+      g.node.style.opacity = (1 - .6 * p).toFixed(3);
+      g.under.style.transform = 'scale(' + (.96 + .04 * p).toFixed(4) + ')';
+      g.under.style.opacity = p.toFixed(3);
+    } else if (g.kind === 'sci') {
+      drawer.set(1 - p);
+    }
+  };
+  window.neonBackCancel = function () {
+    const g = gesture;
+    releaseGesture();
+    if (!g) return;
+    if (g.kind === 'dock') dockSpring.to(1);
+    else if (g.kind === 'sci') drawer.to(1);
+  };
+  window.neonBackCommit = function () {
+    releaseGesture(); // the page's own closing animation continues from where the finger left it
+    window.neonBack();
+  };
 
   // Android back button: close what is open, then return to the calculator.
   window.neonBack = function () {

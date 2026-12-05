@@ -20,6 +20,15 @@
     setBars(dark) { if (A) A.setBars(!!dark); },
     openUrl(url) { if (A) A.openUrl(url); else window.open(url, '_blank', 'noopener'); },
     leave() { if (A) A.leave(); },
+    // Predictive back: the page reports whether it has something to go back to, and the
+    // phone drives the animation through Native.back (start, progress, cancel, commit).
+    canGoBack(can) { if (A && A.canGoBack) A.canGoBack(!!can); },
+    back: {
+      start(edge) { if (root.neonBackStart) root.neonBackStart(edge); },
+      progress(p) { if (root.neonBackProgress) root.neonBackProgress(p); },
+      cancel() { if (root.neonBackCancel) root.neonBackCancel(); },
+      commit() { if (root.neonBackCommit) root.neonBackCommit(); },
+    },
     fetchRates() {
       if (A) return A.fetchRates();
       fetch('https://open.er-api.com/v6/latest/USD').then((r) => r.text())

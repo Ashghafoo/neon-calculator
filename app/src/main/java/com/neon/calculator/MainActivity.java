@@ -20,6 +20,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.BackEvent;
+import android.window.OnBackAnimationCallback;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -49,6 +53,9 @@ public class MainActivity extends Activity {
     private InkEngine ink;
     private volatile boolean destroyed;
     private volatile int insetTop, insetBottom, insetLeft, insetRight;
+    // Predictive back: registered only while the page has something to go back to.
+    private OnBackInvokedCallback backCallback;
+    private boolean backRegistered;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -214,6 +221,66 @@ public class MainActivity extends Activity {
         });
     }
 
+    /**
+     * Registers (or removes) the predictive back callback. It exists only while the page has
+     * something to close or return to; otherwise the system keeps the back-to-home animation
+     * and the activity's normal back handling (onBackPressed) runs unchanged.
+     */
+    private void setBackEnabled(boolean enabled) {
+        if (destroyed || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return;
+        }
+        OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
+        if (enabled && !backRegistered) {
+            if (backCallback == null) {
+                backCallback = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                        ? new ProgressiveBack() : new PlainBack();
+            }
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+            backRegistered = true;
+        } else if (!enabled && backRegistered) {
+            dispatcher.unregisterOnBackInvokedCallback(backCallback);
+            backRegistered = false;
+        }
+    }
+
+    private void backGesture(String call) {
+        web.evaluateJavascript("window.NeonNative&&NeonNative.back." + call, null);
+    }
+
+    /** Android 13: the system only tells us when the gesture is committed. */
+    @android.annotation.TargetApi(Build.VERSION_CODES.TIRAMISU)
+    private final class PlainBack implements OnBackInvokedCallback {
+        @Override
+        public void onBackInvoked() {
+            onBackPressed();
+        }
+    }
+
+    /** Android 14+: the gesture's progress drives the page's own animation as the finger moves. */
+    @android.annotation.TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private final class ProgressiveBack implements OnBackAnimationCallback {
+        @Override
+        public void onBackStarted(BackEvent event) {
+            backGesture("start(" + event.getSwipeEdge() + ")");
+        }
+
+        @Override
+        public void onBackProgressed(BackEvent event) {
+            backGesture("progress(" + event.getProgress() + ")");
+        }
+
+        @Override
+        public void onBackCancelled() {
+            backGesture("cancel()");
+        }
+
+        @Override
+        public void onBackInvoked() {
+            backGesture("commit()");
+        }
+    }
+
     @Override
     protected void onDestroy() {
         destroyed = true;
@@ -310,6 +377,11 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+        }
+
+        @JavascriptInterface
+        public void canGoBack(boolean can) {
+            runOnUiThread(() -> setBackEnabled(can));
         }
 
         @JavascriptInterface
